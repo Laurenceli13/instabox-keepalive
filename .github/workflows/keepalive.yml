@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Check out keepalive tools
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Reset runs approaching the 7.5-hour limit
         env:
