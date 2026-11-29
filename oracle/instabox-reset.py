@@ -157,6 +157,10 @@ def start_pending(machine: dict, key: str) -> None:
         log("%s PENDING_START skipped state=%s" % (machine["label"], current.get("state")))
         return
 
+    if DRY_RUN:
+        log("%s DRY_RUN would start pending machine" % machine["label"])
+        return
+
     log("%s PENDING_START" % machine["label"])
     api_request(
         "POST",
