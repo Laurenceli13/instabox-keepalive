@@ -18,6 +18,20 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      - name: Check out keepalive tools
+        uses: actions/checkout@v4
+
+      - name: Reset runs approaching the 7.5-hour limit
+        env:
+          INSTABOX_API_KEY_HJPF: ${{ secrets.INSTABOX_API_KEY_HJPF }}
+          INSTABOX_API_KEY_UYLL: ${{ secrets.INSTABOX_API_KEY_UYLL }}
+          INSTABOX_API_KEY_KJDM: ${{ secrets.INSTABOX_API_KEY_KJDM }}
+          INSTABOX_API_KEY_MXPL: ${{ secrets.INSTABOX_API_KEY_MXPL }}
+          INSTABOX_STATE_DIR: /tmp/instabox-reset-state
+          INSTABOX_LOG_FILE: /tmp/instabox-reset.log
+          INSTABOX_LOCK_FILE: /tmp/instabox-reset.lock
+        run: python3 oracle/instabox-reset.py
+
       - name: Open a short SSH session on all four machines
         env:
           INSTABOX_SSH_USER: ${{ secrets.INSTABOX_SSH_USER }}
