@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Instabox run ages every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+AccuracySec=10s
+Persistent=true
+Unit=instabox-reset.service
+
+[Install]
+WantedBy=timers.target
