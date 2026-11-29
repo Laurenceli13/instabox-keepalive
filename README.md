@@ -18,6 +18,10 @@ windows by opening a short SSH session through the Instabox SSH gateway every
 - The session runs `date`, `uptime`, and then stays open for 10 seconds before
   exiting, which counts as activity and prevents the free-tier 30-minute idle
   pause.
+- Before waking the machines, the workflow checks each machine's
+  `runStartedAt`. A run at or beyond 7 hours 30 minutes is stopped and started
+  through the Instabox API so the free-plan maximum-runtime counter resets
+  before the 8-hour limit.
 
 Keepalive windows (Asia/Shanghai):
 
@@ -39,6 +43,10 @@ The primary keepalive runs on Oracle Phoenix `phx-amd-01` through
 script change. Its source is mirrored at `oracle/instabox-keepalive.sh`, and it
 returns failure unless every token file produces a successful SSH session.
 GitHub Actions remains the backup path.
+
+The independent `instabox-reset.timer` checks run age every five minutes and
+performs a platform-level stop/start at 7 hours 30 minutes. It shares the
+keepalive lock so the two operations cannot overlap.
 
 ## Manual run
 
