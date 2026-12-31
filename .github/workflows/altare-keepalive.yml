@@ -1,0 +1,71 @@
+name: altare-keepalive
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: altare-keepalive
+  cancel-in-progress: true
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out keepalive tools
+        uses: actions/checkout@v5
+
+      - name: Keep Altare awake
+        env:
+          ALTARE_SSH_KEY: ${{ secrets.ALTARE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          now=$((10#$(TZ=Asia/Shanghai date +%H%M)))
+          if ! (( (now >= 35 && now <= 750) || (now >= 830 && now <= 1300) || (now >= 1335 && now <= 1800) || (now >= 1835 && now <= 2359) )); then
+            echo "Outside keepalive window; leaving Altare idle"
+            exit 0
+          fi
+
+          if [ -z "${ALTARE_SSH_KEY:-}" ]; then
+            echo "::error::ALTARE_SSH_KEY secret is required"
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$ALTARE_SSH_KEY" > ~/.ssh/altare_ed25519
+          chmod 600 ~/.ssh/altare_ed25519
+          ssh-keyscan -p 27973 sg-sgp12.altare.global >> ~/.ssh/known_hosts 2>/dev/null || true
+          chmod 600 ~/.ssh/known_hosts
+
+          connected=0
+          for attempt in 1 2 3; do
+            echo "Attempt ${attempt}/3"
+            if ssh \
+              -i ~/.ssh/altare_ed25519 \
+              -p 27973 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=30 \
+              -o ServerAliveInterval=10 \
+              -o ServerAliveCountMax=3 \
+              root@sg-sgp12.altare.global \
+              'sh -s' < scripts/altare-keepalive-remote.sh; then
+              connected=1
+              break
+            fi
+            sleep 15
+          done
+
+          if [ "$connected" -ne 1 ]; then
+            echo "::error::Could not keep Altare awake"
+            exit 1
+          fi
+          echo "::notice::Altare keepalive session completed"
