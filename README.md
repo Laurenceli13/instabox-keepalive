@@ -67,3 +67,7 @@ gh workflow run keepalive.yml \
   month to keep the schedule enabled.
 - Free-tier Instabox machines may still pause during a prolonged GitHub Actions
   outage; the next successful run wakes the machine again.
+
+## Altare Keepalive
+
+ALTARE ubuntu-server is kept awake by `.github/workflows/altare-keepalive.yml` on the same 15-minute schedule and Asia/Shanghai windows. It uses repository secret `ALTARE_SSH_KEY` and connects to `root@sg-sgp12.altare.global:27973`. The remote script `scripts/altare-keepalive-remote.sh` runs a 5-second SHA-256 CPU loop, downloads 512 KB from Cloudflare, and holds the SSH session for 5 seconds. The Oracle Phoenix primary timer is `altare-keepalive.timer`. If the container is already hibernated, start it from the Altare console first; SSH cannot wake it.
